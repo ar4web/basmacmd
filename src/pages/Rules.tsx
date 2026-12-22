@@ -3,7 +3,7 @@ import {
   SlidersHorizontal, ShieldAlert, Flag, Sun, LayoutPanelTop, RefreshCcw, BellRing,
   CalendarClock, Sparkles, Rows3, Timer, UserX, Percent, TimerReset, RotateCcw, Fingerprint,
 } from 'lucide-react';
-import { useApp, DEFAULT_RULES, type Rules } from '../context/AppContext';
+import { useApp, DEFAULT_RULES, type Rules } from '../context/appContextStore';
 import { Card, SectionTitle, Badge, Button } from '../components/ui/primitives';
 
 /* ---------- square toggle switch (matches the design system) ---------- */

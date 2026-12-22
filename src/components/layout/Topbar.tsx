@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Search, Menu, ChevronRight, Sun, Moon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
+import { useApp } from '../../context/appContextStore';
 import { apiGet } from '../../lib/api';
 import { Avatar } from '../ui/primitives';
 
@@ -56,9 +56,10 @@ export default function Topbar() {
   }, []);
 
   useEffect(() => {
-    if (query.trim().length < 2) { setResults([]); return; }
+    const trimmed = query.trim();
+    if (trimmed.length < 2) return;
     const t = setTimeout(() => {
-      apiGet<SearchEmp[]>(`/api/employees?search=${encodeURIComponent(query.trim())}&limit=6`)
+      apiGet<SearchEmp[]>(`/api/employees?search=${encodeURIComponent(trimmed)}&limit=6`)
         .then((r) => { setResults(r); setSearchOpen(true); })
         .catch(() => undefined);
     }, 240);
@@ -94,7 +95,14 @@ export default function Topbar() {
         <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
         <input
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            const v = e.target.value;
+            setQuery(v);
+            if (v.trim().length < 2) {
+              setResults([]);
+              setSearchOpen(false);
+            }
+          }}
           onFocus={() => results.length > 0 && setSearchOpen(true)}
           placeholder="Search employee, IQAMA, ID…"
           className="w-full h-9 rounded-full border border-white/[0.1] bg-white/[0.05] pl-9 pr-4 text-[12.5px] font-medium text-slate-200 placeholder:text-slate-600 outline-none focus:border-emerald-400/40 focus:ring-2 focus:ring-emerald-400/10 transition-all"

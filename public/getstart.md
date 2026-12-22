@@ -21,6 +21,9 @@ Open http://localhost:5173. Data is seeded automatically from `scripts/seed-data
 | `npm run dev:local` | API emulator + Vite dev server (recommended) |
 | `npm run dev:api` | API emulator only (port 8787) |
 | `npm run dev` | Vite only — `/api` calls fail unless `dev:api` is also running |
+| `npm run build` | Type-check (`tsc -b`) and production build to `dist/` |
+| `npm run lint` | Run ESLint across TypeScript/React sources |
+| `npm run smoke` | Run end-to-end local API smoke test |
 | `npm run db:seed` | Reset + reseed the local database |
 | `npm run db:reset` | Delete the local database (reseeded on next start) |
 
@@ -79,7 +82,15 @@ basmat-command-center/
 │       ├── Expenses.tsx          #   Ledger, budgets, category split, approval workflow
 │       ├── Worksites.tsx         #   Site cards, cost share, ranked summary
 │       ├── ImportCenter.tsx      #   Excel drop-zone: auto column map, row validation, import
-│       └── SyncMonitor.tsx       #   File sync registry + app performance verdict
+│       ├── SyncMonitor.tsx       #   File sync registry + app performance verdict
+│       └── Rules.tsx             #   Rule Setup: audit thresholds, density, footer & alerts
+│
+├── dev/                          # Local offline harness (API + Supabase JSON emulator)
+│   ├── server.mjs                #   Serves api/*.js locally on port 8787
+│   ├── supabase-local.mjs        #   Query-builder emulator over .data/db.json
+│   ├── seed-local.mjs            #   Seeds .data/db.json (--reset supported)
+│   ├── run.mjs                   #   Starts API emulator + Vite dev server together
+│   └── smoke-local.mjs           #   API smoke test suite
 │
 ├── public/
 │   ├── favicon.svg
@@ -103,8 +114,10 @@ Prerequisites: **Node.js LTS (18+)** — download from nodejs.org (works identic
 
 ```bash
 npm install        # one-time
-npm run dev        # serves locally at http://localhost:5173
+npm run dev:local  # starts local API emulator (8787) + Vite (5173)
 ```
+
+Open http://localhost:5173. (Note: `npm run dev` alone starts only the frontend without `/api`.)
 
 Keep this folder (or a shortcut) next to your data folder. Recommended data-folder layout:
 

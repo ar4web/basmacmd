@@ -18,7 +18,11 @@ export default async function handler(req, res) {
       if (search) q = q.ilike('employees.name', `%${search}%`);
       if (status && status !== 'All') q = q.eq('status', status);
       q = q.order('employee_id', { ascending: true }).order('month', { ascending: true });
-      if (limit) q = q.limit(Number(limit));
+      if (limit) {
+        const { data, error } = await q.limit(Number(limit));
+        if (error) throw error;
+        return res.status(200).json(data);
+      }
       const data = await fetchAll(() => q);
       return res.status(200).json(data);
     }

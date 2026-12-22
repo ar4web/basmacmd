@@ -1,5 +1,5 @@
 import supabase from './db-client.js';
-import { cors, computeTimesheet, daysInMonth } from './_calc.js';
+import { cors, daysInMonth } from './_calc.js';
 
 export default async function handler(req, res) {
   cors(res);
@@ -55,19 +55,14 @@ export default async function handler(req, res) {
       const { data: ms } = await supabase.from('settings').select('value').eq('key', 'reporting_month').maybeSingle();
       const year = ys?.value?.v ?? new Date().getFullYear();
       const month = ms?.value?.v ?? new Date().getMonth() + 1;
-      const { data: wsRow } = data.worksite_id
-        ? await supabase.from('worksites').select('*').eq('id', data.worksite_id).maybeSingle()
-        : { data: null };
       const dim = daysInMonth(year, month);
       const days = Array(dim).fill(null);
-      const calc = computeTimesheet(days, row, wsRow || {}, 0);
       // A fresh register must not accrue pay before any entry is logged — start at zero.
       await supabase.from('timesheets').insert({
         employee_id: data.id, year, month, days, status: 'Draft',
         total_hours: 0, present_days: 0, absent_days: 0, paid_days: 0,
         gross_pay: 0, overtime_hours: 0, overtime_pay: 0, deductions: 0, net_pay: 0,
       });
-      void calc;
 
       return res.status(201).json(data);
     }
@@ -89,6 +84,7 @@ export default async function handler(req, res) {
     if (req.method === 'DELETE') {
       const { id } = req.body || {};
       if (!id) return res.status(400).json({ error: 'id is required' });
+      await supabase.from('timesheets').delete().eq('employee_id', id);
       const { error } = await supabase.from('employees').delete().eq('id', id);
       if (error) throw error;
       return res.status(200).json({ ok: true });

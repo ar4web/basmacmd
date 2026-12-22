@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Fingerprint, HeartPulse, ShieldCheck, ShieldAlert, ShieldOff, Timer, RefreshCcw } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { useApp } from '../context/appContextStore';
 import { apiGet, apiSend } from '../lib/api';
 import type { Employee } from '../lib/types';
 import { fmtDate, daysUntil, daysLeftLabel } from '../lib/format';
@@ -125,16 +125,22 @@ export default function Compliance() {
   const [newDate, setNewDate] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     try {
       setError(null);
       setEmployees(await apiGet<Employee[]>('/api/employees'));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load');
     }
-  };
+  }, []);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    let cancelled = false;
+    apiGet<Employee[]>('/api/employees')
+      .then((rows) => { if (!cancelled) { setError(null); setEmployees(rows); } })
+      .catch((err) => { if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load'); });
+    return () => { cancelled = true; };
+  }, []);
 
   const boards = useMemo(() => {
     if (!employees) return { iqama: [], insurance: [] };

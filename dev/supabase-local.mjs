@@ -146,8 +146,10 @@ function matchOp(row, op) {
         .includes(String(op.v).replace(/%/g, '').toLowerCase());
     case 'in':
       return Array.isArray(op.v) && op.v.some((x) => eq(val, x));
+    case 'is':
+      return op.v === null ? val === null || val === undefined : eq(val, op.v);
     case 'not':
-      return op.mode === 'is' ? val === null || val === undefined : !eq(val, op.v);
+      return !matchOp(row, { ...op, op: op.mode });
     case 'or':
       return parseOr(op.v).some((c) => matchOp(row, c));
     default:

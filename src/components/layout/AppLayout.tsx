@@ -3,7 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
-import { useApp } from '../../context/AppContext';
+import { useApp } from '../../context/appContextStore';
 import { apiGet } from '../../lib/api';
 import { fmtNum, fmtSAR, MONTHS_SHORT } from '../../lib/format';
 
