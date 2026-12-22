@@ -5,7 +5,7 @@ import {
   Users, Plus, Search, Pencil, Trash2, Eye, Download, ChevronLeft, ChevronRight,
   Fingerprint, HeartPulse, Landmark, Wallet, BadgeCheck, MapPin, Phone, CalendarDays,
 } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { useApp } from '../context/appContextStore';
 import { apiGet, apiSend } from '../lib/api';
 import type { Employee, Worksite, TimesheetRow } from '../lib/types';
 import {
@@ -88,13 +88,35 @@ export default function Employees() {
     }
   };
 
-  useEffect(() => { load(); }, []);
-
   useEffect(() => {
-    const qp = params.get('q');
-    if (qp) { setQ(qp); setParams({}, { replace: true }); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let cancelled = false;
+    Promise.all([
+      apiGet<Employee[]>('/api/employees'),
+      apiGet<Worksite[]>('/api/worksites'),
+    ])
+      .then(([emps, wss]) => {
+        if (!cancelled) {
+          setError(null);
+          setEmployees(emps);
+          setWorksites(wss);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load');
+      });
+    return () => { cancelled = true; };
   }, []);
+
+  const qp = params.get('q');
+  const [lastQp, setLastQp] = useState<string | null>(qp);
+  if (qp && qp !== lastQp) {
+    setLastQp(qp);
+    setQ(qp);
+    setPage(1);
+  }
+  useEffect(() => {
+    if (qp) setParams({}, { replace: true });
+  }, [qp, setParams]);
 
   useEffect(() => {
     if (!drawerEmp) return;

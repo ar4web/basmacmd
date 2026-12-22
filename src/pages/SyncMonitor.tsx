@@ -4,7 +4,7 @@ import {
   FileClock, Database, Table2, FileSpreadsheet, RefreshCw, Trash2, Zap, Signal,
   CheckCircle2, AlertTriangle, XCircle, Timer, Activity, FolderSync, HeartPulse,
 } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { useApp } from '../context/appContextStore';
 import { apiGet, apiSend } from '../lib/api';
 import { fmtNum } from '../lib/format';
 import { Card, SectionTitle, Badge, Button, Spinner, EmptyState, ErrorState, ProgressBar } from '../components/ui/primitives';
@@ -69,10 +69,26 @@ export default function SyncMonitor() {
   };
 
   useEffect(() => {
-    load();
-    const t = setInterval(() => load(true), 30000);
-    return () => clearInterval(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let cancelled = false;
+    const fetchAll = (silent = false) => {
+      Promise.all([
+        apiGet<{ files: SyncFile[] }>('/api/sync-files'),
+        apiGet<PerfData>('/api/perf'),
+      ])
+        .then(([f, p]) => {
+          if (!cancelled) {
+            if (!silent) setError(null);
+            setFiles(f.files);
+            setPerf(p);
+          }
+        })
+        .catch((err) => {
+          if (!cancelled && !silent) setError(err instanceof Error ? err.message : 'Failed to load');
+        });
+    };
+    fetchAll(false);
+    const t = setInterval(() => fetchAll(true), 30000);
+    return () => { cancelled = true; clearInterval(t); };
   }, []);
 
   const stats = useMemo(() => {

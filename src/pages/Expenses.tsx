@@ -7,14 +7,15 @@ import {
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell,
 } from 'recharts';
-import { useApp } from '../context/AppContext';
+import { useApp } from '../context/appContextStore';
 import { apiGet, apiSend } from '../lib/api';
 import type { Expense, Worksite } from '../lib/types';
 import { fmtSAR, fmtDate, MONTHS_SHORT, STATUS_TONE } from '../lib/format';
 import { EXPENSE_CATEGORIES, PAYMENT_METHODS } from '../lib/constants';
 import { Card, SectionTitle, Badge, Button, Modal, Input, Select, Field, Spinner, EmptyState, ErrorState, Skeleton } from '../components/ui/primitives';
 import CountUp from '../components/ui/CountUp';
-import { ChartTooltip, ChartGradients, PALETTE } from '../components/charts/ChartKit';
+import { ChartTooltip, ChartGradients } from '../components/charts/ChartKit';
+import { PALETTE } from '../components/charts/chartUtils';
 
 const CAT_ICONS: Record<string, React.ElementType> = {
   'Fuel & Transport': Fuel, 'Accommodation & Housing': Home, 'Visa & Govt Fees': Stamp,
@@ -60,7 +61,24 @@ export default function Expenses() {
     }
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([
+      apiGet<Expense[]>('/api/expenses'),
+      apiGet<Worksite[]>('/api/worksites'),
+    ])
+      .then(([exps, wss]) => {
+        if (!cancelled) {
+          setError(null);
+          setExpenses(exps);
+          setWorksites(wss);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load');
+      });
+    return () => { cancelled = true; };
+  }, []);
 
   const monthKey = `${year}-${String(month).padStart(2, '0')}`;
   const monthRows = useMemo(() => (expenses || []).filter((e) => e.expense_date.startsWith(monthKey)), [expenses, monthKey]);

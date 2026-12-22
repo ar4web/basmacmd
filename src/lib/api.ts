@@ -77,15 +77,32 @@ export function useApi<T = unknown>(path: string | null, deps: unknown[] = []): 
     } finally {
       if (mounted.current) setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path]);
 
   useEffect(() => {
     mounted.current = true;
-    load();
-    return () => { mounted.current = false; };
+    if (!path) return () => { mounted.current = false; };
+    let cancelled = false;
+    apiGet<T>(path)
+      .then((json) => {
+        if (!cancelled && mounted.current) {
+          setData(json);
+          setError(null);
+          setLoading(false);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled && mounted.current) {
+          setError(err instanceof Error ? err.message : 'Request failed');
+          setLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+      mounted.current = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [load, ...deps]);
+  }, [path, ...deps]);
 
   return { data, loading, error, refetch: load };
 }

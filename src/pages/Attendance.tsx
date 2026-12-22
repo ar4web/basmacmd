@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { Activity, CalendarCheck2, CalendarX2, Gauge, Flame, Building2, Timer, Coins } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { useApp } from '../context/appContextStore';
 import { useApi } from '../lib/api';
 import type { DashboardData } from '../lib/types';
 import { fmtSAR, fmtNum } from '../lib/format';

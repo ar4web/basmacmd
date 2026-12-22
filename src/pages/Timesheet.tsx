@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CalendarClock, Save, Search, Loader2, CheckCircle2, Flag, ShieldAlert, ChevronDown, Pin, PinOff, Highlighter, Eraser, Bold, ALargeSmall } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { useApp } from '../context/appContextStore';
 import { apiGet, apiSend } from '../lib/api';
 import type { TimesheetRow, Worksite, DayValue } from '../lib/types';
 import { fmtSAR, fmtNum, MONTHS, MONTHS_SHORT, STATUS_TONE } from '../lib/format';
@@ -95,31 +95,37 @@ export default function Timesheet() {
   const [highlightRow, setHighlightRow] = useState<number | null>(null);
   // Hold = employee identity column stays frozen during horizontal scroll; Release = it scrolls with the grid.
   // Default comes from Rule Setup.
-  const [holdRows, setHoldRows] = useState(rules.holdRows);
-  useEffect(() => { setHoldRows(rules.holdRows); }, [rules.holdRows]);
+  const [holdRowsState, setHoldRowsState] = useState<{ rule: boolean; value: boolean }>({ rule: rules.holdRows, value: rules.holdRows });
+  if (holdRowsState.rule !== rules.holdRows) {
+    setHoldRowsState({ rule: rules.holdRows, value: rules.holdRows });
+  }
+  const holdRows = holdRowsState.value;
 
   // ---- quick-mark toolbar state ----
   const [markColor, setMarkColor] = useState<string | null>(null);
-  const [marks, setMarks] = useState<Record<string, string>>({});
   const [cellBold, setCellBold] = useState(false);
   const [cellSizeIdx, setCellSizeIdx] = useState(0);
 
   const markKey = `almanar.marks.${year}-${month}-${wsId}`;
-  useEffect(() => {
-    try { setMarks(JSON.parse(localStorage.getItem(markKey) || '{}')); } catch { setMarks({}); }
-  }, [markKey]);
+  const readMarks = (key: string): Record<string, string> => {
+    try { return JSON.parse(localStorage.getItem(key) || '{}'); } catch { return {}; }
+  };
+  const [marksState, setMarksState] = useState<{ key: string; map: Record<string, string> }>(() => ({
+    key: markKey,
+    map: readMarks(markKey),
+  }));
+  const marks = marksState.key === markKey ? marksState.map : readMarks(markKey);
 
   const toggleMark = (k: string) => {
     if (!markColor) return;
-    setMarks((m) => {
-      const n = { ...m };
-      if (n[k]) delete n[k]; else n[k] = markColor;
-      try { localStorage.setItem(markKey, JSON.stringify(n)); } catch { /* ignore */ }
-      return n;
-    });
+    const base = marksState.key === markKey ? marksState.map : readMarks(markKey);
+    const n = { ...base };
+    if (n[k]) delete n[k]; else n[k] = markColor;
+    try { localStorage.setItem(markKey, JSON.stringify(n)); } catch { /* ignore */ }
+    setMarksState({ key: markKey, map: n });
   };
   const clearMarks = () => {
-    setMarks({});
+    setMarksState({ key: markKey, map: {} });
     try { localStorage.removeItem(markKey); } catch { /* ignore */ }
   };
 
@@ -132,7 +138,7 @@ export default function Timesheet() {
     }).catch(() => undefined);
   }, []);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -147,16 +153,36 @@ export default function Timesheet() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [year, month, wsId, search]);
 
-  useEffect(() => { if (wsId) load(); }, [year, month, wsId]);
-
-  const firstSearchRun = useRef(true);
+  const prevSearchRef = useRef(search);
   useEffect(() => {
-    if (firstSearchRun.current) { firstSearchRun.current = false; return; }
-    const t = setTimeout(() => { if (wsId) load(); }, 350);
-    return () => clearTimeout(t);
-  }, [search]);
+    if (!wsId) return;
+    const isSearchChange = prevSearchRef.current !== search;
+    prevSearchRef.current = search;
+    let cancelled = false;
+    const run = () => {
+      const params = new URLSearchParams({ year: String(year), month: String(month) });
+      if (wsId !== 'all') params.set('worksite_id', wsId);
+      if (search.trim()) params.set('search', search.trim());
+      apiGet<TimesheetRow[]>(`/api/timesheets?${params.toString()}`)
+        .then((data) => {
+          if (!cancelled) {
+            setError(null);
+            setRows(data);
+            setDirty({});
+          }
+        })
+        .catch((err) => {
+          if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load');
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+    };
+    const t = setTimeout(run, isSearchChange ? 350 : 0);
+    return () => { cancelled = true; clearTimeout(t); };
+  }, [year, month, wsId, search]);
 
   const currentWs = worksites.find((w) => String(w.id) === wsId);
   // Columns follow the site's pay-period rule (e.g. 26 days), not the raw calendar length.
@@ -380,7 +406,7 @@ export default function Timesheet() {
               <div className="flex items-center gap-2">
                 <Badge tone="gold" dot={false} className="!text-[10px]">{MONTHS_SHORT[month - 1]}-{String(year).slice(2)}</Badge>
               <button
-                onClick={() => setHoldRows((h) => !h)}
+                onClick={() => setHoldRowsState((s) => ({ ...s, value: !s.value }))}
                 title={holdRows ? 'Row identity is HELD while scrolling — click to release' : 'Row identity is RELEASED — click to hold it while scrolling'}
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] transition-all ${
                   holdRows

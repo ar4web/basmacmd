@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { Building2, MapPin, Users, Wallet, Gauge, Trophy, Clock3, CalendarDays, CircleDollarSign } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { useApp } from '../context/appContextStore';
 import { useApi } from '../lib/api';
 import type { DashboardData } from '../lib/types';
 import { fmtSAR, fmtNum } from '../lib/format';

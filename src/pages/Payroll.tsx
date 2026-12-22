@@ -7,13 +7,14 @@ import {
 import {
   ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip,
 } from 'recharts';
-import { useApp } from '../context/AppContext';
+import { useApp } from '../context/appContextStore';
 import { apiGet, apiSend, useApi } from '../lib/api';
 import type { TimesheetRow, DashboardData } from '../lib/types';
 import { fmtSAR, MONTHS, MONTHS_SHORT, STATUS_TONE, fmtDate } from '../lib/format';
 import { Card, SectionTitle, Badge, Button, Spinner, EmptyState, ErrorState, Avatar, Skeleton, Drawer } from '../components/ui/primitives';
 import CountUp from '../components/ui/CountUp';
-import { ChartTooltip, ChartGradients, sarCompact } from '../components/charts/ChartKit';
+import { ChartTooltip, ChartGradients } from '../components/charts/ChartKit';
+import { sarCompact } from '../components/charts/chartUtils';
 
 function Stat({ label, value, tone = 'text-white', icon: Icon, iconCls }: {
   label: string; value: number; tone?: string; icon: React.ElementType; iconCls: string;
@@ -58,7 +59,23 @@ export default function Payroll() {
     }
   };
 
-  useEffect(() => { load(); }, [year, month]);
+  useEffect(() => {
+    let cancelled = false;
+    apiGet<TimesheetRow[]>(`/api/timesheets?year=${year}&month=${month}`)
+      .then((data) => {
+        if (!cancelled) {
+          setError(null);
+          setRows(data);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [year, month]);
 
   const filtered = useMemo(() => {
     if (!rows) return [];

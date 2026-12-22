@@ -1,11 +1,11 @@
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { motion } from 'framer-motion';
 import {
   FolderSync, FileSpreadsheet, UploadCloud, Download, Database, CheckCircle2,
   AlertTriangle, Loader2, FileUp, Table2, MonitorCheck, Apple, AppWindow, FileDown,
 } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { useApp } from '../context/appContextStore';
 import { apiGet, apiSend } from '../lib/api';
 import { Card, SectionTitle, Badge, Button } from '../components/ui/primitives';
 
@@ -225,7 +225,7 @@ export default function ImportCenter() {
   }, [parsed, mapping, dataset]);
 
   /* ---------- validation ---------- */
-  const rowIssue = (rec: Record<string, unknown>): string | null => {
+  const rowIssue = useCallback((rec: Record<string, unknown>): string | null => {
     if (dataset === 'employees') {
       if (!rec.name) return 'Missing name';
       if (rec.iqama && !/^\d{10}$/.test(String(rec.iqama))) return 'IQAMA not 10 digits';
@@ -241,9 +241,9 @@ export default function ImportCenter() {
       if (!(Number(rec.amount) > 0)) return 'Bad amount';
     }
     return null;
-  };
+  }, [dataset]);
 
-  const issues = useMemo(() => records.map(rowIssue), [records]);
+  const issues = useMemo(() => records.map(rowIssue), [records, rowIssue]);
   const validCount = issues.filter((i) => i === null).length;
   const mappedRequired = def.fields.filter((f) => f.required && mapping[f.key]).length;
   const requiredTotal = def.fields.filter((f) => f.required).length;

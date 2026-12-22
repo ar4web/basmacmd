@@ -9,14 +9,15 @@ import {
   ResponsiveContainer, ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid, Tooltip,
   PieChart, Pie, Cell,
 } from 'recharts';
-import { useApp } from '../context/AppContext';
+import { useApp } from '../context/appContextStore';
 import { useApi } from '../lib/api';
 import type { DashboardData } from '../lib/types';
 import { fmtSAR, fmtNum, fmtDate, daysLeftLabel, docTone, MONTHS_SHORT } from '../lib/format';
 import { Card, SectionTitle, Badge, Skeleton, ErrorState, ProgressBar, Avatar } from '../components/ui/primitives';
 import CountUp from '../components/ui/CountUp';
 import Sparkline from '../components/ui/Sparkline';
-import { ChartTooltip, ChartGradients, PALETTE, sarCompact } from '../components/charts/ChartKit';
+import { ChartTooltip, ChartGradients } from '../components/charts/ChartKit';
+import { PALETTE, sarCompact } from '../components/charts/chartUtils';
 
 /* ================= KPI CARD ================= */
 function KpiCard({ icon: Icon, label, value, format, sub, tone, spark, sparkColor, delay }: {

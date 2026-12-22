@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import {
   LayoutDashboard, Users, CalendarClock, Activity, ShieldCheck, Wallet, Receipt, Building2, X, FolderSync, FileClock, BellRing, Fingerprint, HeartPulse, SlidersHorizontal,
 } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
+import { useApp } from '../../context/appContextStore';
 import { apiGet } from '../../lib/api';
 
 interface AlertItem { employee: string; emp_no: string; doc: string; expiry: string; daysLeft: number; worksite: string }

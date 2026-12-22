@@ -1,35 +1,10 @@
-import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
+import { useState, useEffect, useCallback, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CheckCircle2, AlertTriangle, Info, XCircle } from 'lucide-react';
+import { CheckCircle2, Info, XCircle } from 'lucide-react';
 import type { Settings } from '../lib/types';
 import { apiGet } from '../lib/api';
 import { setDocThresholds } from '../lib/format';
-
-export interface Toast { id: number; msg: string; tone: 'success' | 'error' | 'info' }
-
-/* ---------------- Rule engine: user-defined app behavior ---------------- */
-export interface Rules {
-  auditPanel: boolean;      // timesheet rule-audit panel
-  rowFlags: boolean;        // flag icons on violating rows
-  fridayHighlight: boolean; // gold Friday columns
-  holdRows: boolean;        // hold row identity while scrolling (default)
-  animations: boolean;      // page transitions
-  compactDensity: boolean;  // reduced padding/gaps
-  pageFooter: boolean;      // page-wise live footer
-  footerRefresh: boolean;   // footer auto-refresh every 60s
-  sidebarAlerts: boolean;   // alert panel in the sidebar
-  otCap: number;            // audit: overtime hours cap
-  absenceFlag: number;      // audit: absences that trigger a flag
-  deductionCap: number;     // audit: max deduction % of gross
-  criticalDays: number;     // compliance: critical window
-  warningDays: number;      // compliance: warning window
-}
-
-export const DEFAULT_RULES: Rules = {
-  auditPanel: true, rowFlags: true, fridayHighlight: true, holdRows: true,
-  animations: true, compactDensity: true, pageFooter: true, footerRefresh: true, sidebarAlerts: true,
-  otCap: 20, absenceFlag: 5, deductionCap: 25, criticalDays: 30, warningDays: 60,
-};
+import { AppContext, DEFAULT_RULES, type Rules, type Toast } from './appContextStore';
 
 function loadRules(): Rules {
   try {
@@ -38,30 +13,6 @@ function loadRules(): Rules {
   } catch { /* ignore */ }
   return DEFAULT_RULES;
 }
-
-interface AppState {
-  year: number;
-  month: number;
-  worksite: string;
-  nationality: string;
-  status: string;
-  settings: Settings;
-  sidebarOpen: boolean;
-  sidebarCollapsed: boolean;
-  setPeriod: (year: number, month: number) => void;
-  toggleSidebarCollapsed: () => void;
-  setWorksite: (v: string) => void;
-  setNationality: (v: string) => void;
-  setStatus: (v: string) => void;
-  resetFilters: () => void;
-  setSidebarOpen: (v: boolean) => void;
-  toast: (msg: string, tone?: Toast['tone']) => void;
-  rules: Rules;
-  setRule: <K extends keyof Rules>(key: K, value: Rules[K]) => void;
-  resetRules: () => void;
-}
-
-const AppContext = createContext<AppState | null>(null);
 
 function loadPeriod(): { year: number; month: number } {
   try {
@@ -102,7 +53,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const toggleSidebarCollapsed = useCallback(() => {
     setSidebarCollapsed((v) => {
-      try { localStorage.setItem('almanar.sidebar', String(!v)); } catch { /* ignore */ }
+      try { localStorage.setItem('almanar.sidebar', !v ? '1' : '0'); } catch { /* ignore */ }
       return !v;
     });
   }, []);
@@ -156,7 +107,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
               {t.tone === 'success' && <CheckCircle2 size={17} className="text-emerald-400 shrink-0" />}
               {t.tone === 'error' && <XCircle size={17} className="text-rose-400 shrink-0" />}
               {t.tone === 'info' && <Info size={17} className="text-sky-400 shrink-0" />}
-              {t.tone !== 'success' && t.tone !== 'error' && t.tone !== 'info' && <AlertTriangle size={17} className="text-amber-400 shrink-0" />}
               <span className="text-[13px] font-semibold text-slate-200 leading-snug">{t.msg}</span>
             </motion.div>
           ))}
@@ -164,10 +114,4 @@ export function AppProvider({ children }: { children: ReactNode }) {
       </div>
     </AppContext.Provider>
   );
-}
-
-export function useApp(): AppState {
-  const ctx = useContext(AppContext);
-  if (!ctx) throw new Error('useApp must be used inside AppProvider');
-  return ctx;
 }
