@@ -3,6 +3,8 @@
 Enterprise workforce, payroll, expense and compliance command center for Saudi operations.
 Runs as a hosted web app **and** locally on Windows / macOS, reading the Excel files you already keep in your data folder.
 
+![Basmat Command Center Dashboard](docs/screenshots/basmat-command-center.png)
+
 ---
 
 ## 0. Local Development (no Supabase, fully offline)
