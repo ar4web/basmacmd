@@ -220,7 +220,7 @@ html[data-theme="light"] [class*="bg-ink-900"] { background-color: rgba(255, 255
 html[data-theme="light"] [class*="bg-ink-800"] { background-color: #ffffff !important; }
 
 /* custom selects + native options */
-html[data-theme="light"] .sel { background: #ffffff; border-color: rgba(15, 23, 42, 0.14); color: #334155; }
+html[data-theme="light"] .sel { background-color: #ffffff; border-color: rgba(15, 23, 42, 0.14); color: #334155; }
 html[data-theme="light"] .sel > option { background: #ffffff; color: #1e293b; }
 html[data-theme="light"] .ts-cell select option { background: #ffffff; color: #1e293b; }
 html[data-theme="light"] .ts-cell input, html[data-theme="light"] .ts-cell select { color: #334155; }
@@ -293,8 +293,10 @@ html[data-theme="light"] {
   appearance: none;
   -webkit-appearance: none;
 }
-/* light-theme: keep the shared chevron visible on filter selects */
+/* light-theme: keep the shared chevron visible and non-repeating on filter selects */
 html[data-theme="light"] .sel {
   background-color: #ffffff;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
 }
